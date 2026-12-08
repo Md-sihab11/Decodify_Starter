@@ -134,10 +134,10 @@ export class LevelManager {
       this.scene.physics.add.existing(rect, true);
       const body = rect.body as Phaser.Physics.Arcade.StaticBody;
       if (oneWay) {
-        // Only the top face collides: jump up through it, stand on top.
-        body.checkCollision.down = false;
-        body.checkCollision.left = false;
-        body.checkCollision.right = false;
+        body.checkCollision.up = true;
+        body.checkCollision.down = true;
+        body.checkCollision.left = true;
+        body.checkCollision.right = true;
         this.oneways.add(rect);
       } else {
         this.solids.add(rect);

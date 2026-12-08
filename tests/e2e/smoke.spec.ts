@@ -143,17 +143,61 @@ test('H key requests an Oracle hint with clean offline fallback', async ({ page 
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
+test('spike points damage the player', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToLevel(page);
+
+  await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const scene = game.scene.getScene('Game');
+    const spike = scene.groups.hazards.getChildren()[0];
+    scene.player.body.setAllowGravity(false);
+    scene.player.body.reset(spike.x, spike.body.top - 12);
+  });
+
+  await page.waitForFunction(
+    () => (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Game')?.dying,
+    null,
+    { timeout: 2000 },
+  );
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('wooden platforms block upward movement from below', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToLevel(page);
+
+  await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const scene = game.scene.getScene('Game');
+    const platform = scene.level.oneways.getChildren()[0];
+    scene.player.body.reset(platform.x, platform.body.bottom + 19);
+    scene.player.body.setVelocityY(-650);
+  });
+  await page.waitForTimeout(180);
+
+  const playerTop = await page.evaluate(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const scene = game.scene.getScene('Game');
+    const platform = scene.level.oneways.getChildren()[0];
+    return { playerTop: scene.player.body.top, platformBottom: platform.body.bottom };
+  });
+
+  expect(playerTop.playerTop).toBeGreaterThanOrEqual(playerTop.platformBottom - 1);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
 test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page }) => {
   const errors = collectErrors(page);
   await bootToLevel(page);
 
-  // Move the player onto the goal instead of playing the whole level. This
-  // tests the completion -> save -> next-level path without a long input
-  // sequence that would be brittle.
+  // Simulate an upward jump just above the flag's original bounds. This tests
+  // airborne goal detection and the completion -> save -> next-level path.
   await page.evaluate(() => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
     const scene = game.scene.getScene('Game');
-    scene.player.body.reset(scene.level.goal.x, scene.level.goal.y - 30);
+    scene.player.body.reset(scene.level.goal.x, scene.level.goal.y - 110);
+    scene.player.body.setVelocityY(-650);
   });
 
   await page.waitForFunction(

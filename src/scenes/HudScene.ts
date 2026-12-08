@@ -215,7 +215,7 @@ export class HudScene extends Phaser.Scene {
       alpha: 1,
       duration: 180,
       onComplete: () => {
-        this.time.delayedCall(4200, () => {
+        this.time.delayedCall(2600, () => {
           this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
         });
       },

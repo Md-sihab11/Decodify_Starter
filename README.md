@@ -79,6 +79,14 @@ All AI features use `src/ai/client.ts` (`ask`, `askJson`, `askLines`). An explic
 
 Copy `.env.example` to `.env.local` and fill in `VITE_AI_BASE_URL`, `VITE_AI_API_KEY`, `VITE_AI_MODEL`, and (for the Vite dev proxy) `FREELLMAPI_URL`. `.env.local`, `.env`, `.env.*`, and `node_modules` are git-ignored; only `.env.example` (no secrets) is committed. See `docs/AI.md`.
 
+## Gameplay fixes
+
+- Finish flags now detect the player more reliably while jumping, while retaining the existing result screen, save, and level-unlock flow.
+- Spike hitboxes cover their visible points and trigger the existing damage/restart behavior once per hit.
+- Floating wooden platforms are solid on their top, bottom, left, and right sides.
+- Level control hints now fade out after about 3.2 seconds.
+- Browser smoke tests cover airborne finish detection, spike damage, and collision from below wooden platforms.
+
 ## Asset Credits
 
 - All visual sprites, tiles, enemies, items, and backgrounds are **100% original procedural canvas art** generated in `src/core/textures.ts` and `src/core/background.ts`.

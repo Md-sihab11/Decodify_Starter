@@ -17,6 +17,7 @@ export class Goal extends Phaser.Physics.Arcade.Image {
     this.setDepth(DEPTH.items);
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
+    this.body.setSize(48, 144);
 
     scene.tweens.add({
       targets: this,

@@ -13,9 +13,9 @@ export class Spikes extends Phaser.Physics.Arcade.Image {
     scene.physics.add.existing(this, true);
     this.setDepth(DEPTH.hazards);
 
-    // Only the sharp lower half hurts; standing next to spikes is safe.
-    this.body.setSize(28, 15);
-    this.body.setOffset(2, 15);
+    // Cover the visible spike points as well as their base.
+    this.body.setSize(28, 20);
+    this.body.setOffset(2, 12);
     scene.groups.hazards.add(this);
   }
 }
