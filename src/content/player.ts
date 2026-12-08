@@ -58,6 +58,9 @@ export class DecodifyHero extends Player {
   }
 
   override refreshDash(): void {
+    // Full recharge: clear the remaining cooldown so springs, stomps,
+    // wall slides/jumps and Dash Orbs truly refund Phase Dash.
+    this.dashCooldownUntil = 0;
     if (!this.dashReady) {
       this.dashReady = true;
       bus.emit('dash:changed', { ready: true });
@@ -83,17 +86,23 @@ export class DecodifyHero extends Player {
     }
     this.wasOnGround = onGround;
 
-    // Refill dash on ground
-    if (onGround && time >= this.dashUntil) {
+    // Refill dash on ground (only once any active dash + cooldown has elapsed)
+    if (onGround && time >= this.dashUntil && time >= this.dashCooldownUntil) {
       this.setDashReady(true);
     }
 
     // Trigger Phase Dash
-    if (input.consumeDash() && this.dashReady && time >= this.dashCooldownUntil && time >= this.dashUntil) {
+    if (
+      input.consumeDash() &&
+      this.dashReady &&
+      time >= this.dashCooldownUntil &&
+      time >= this.dashUntil
+    ) {
       const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       this.dashDir = moveDir !== 0 ? moveDir : this.direction;
       this.dashUntil = time + TUNING.dashMs;
-      this.dashCooldownUntil = this.dashUntil + TUNING.dashCooldownMs;
+      // `dashCooldownMs` is the minimum interval between dash starts.
+      this.dashCooldownUntil = time + TUNING.dashCooldownMs;
       this.setDashReady(false);
       this.setFacing(this.dashDir);
 
@@ -126,7 +135,9 @@ export class DecodifyHero extends Player {
     if (!this.body.allowGravity) {
       this.body.setAllowGravity(true);
       this.clearTint();
-      this.body.setVelocityX(this.dashDir * Math.min(TUNING.maxRun, Math.abs(this.body.velocity.x)));
+      this.body.setVelocityX(
+        this.dashDir * Math.min(TUNING.maxRun, Math.abs(this.body.velocity.x)),
+      );
     }
 
     // Wall detection for Wall Slide & Wall Jump
@@ -141,7 +152,7 @@ export class DecodifyHero extends Player {
       const pressingIntoWall = (wallDir === -1 && input.left) || (wallDir === 1 && input.right);
       if (pressingIntoWall && this.body.velocity.y > 0) {
         this.body.setVelocityY(Math.min(this.body.velocity.y, TUNING.wallSlideSpeed));
-        this.setDashReady(true);
+        this.refreshDash(); // Wall-slide refunds Phase Dash
         if (time >= this.nextSlideDustAt) {
           this.nextSlideDustAt = time + 90;
           this.spawnDust(this.x + wallDir * 9, this.y, 2, 0xbae6fd);
@@ -163,7 +174,13 @@ export class DecodifyHero extends Player {
   protected override tryAirJump(time = 0): boolean {
     const wallLeft = this.body.blocked.left;
     const wallRight = this.body.blocked.right;
-    const activeWall = wallLeft ? -1 : wallRight ? 1 : time <= this.wallCoyoteUntil ? this.lastWallDir : 0;
+    const activeWall = wallLeft
+      ? -1
+      : wallRight
+        ? 1
+        : time <= this.wallCoyoteUntil
+          ? this.lastWallDir
+          : 0;
 
     if (activeWall === 0) return false;
 
@@ -172,7 +189,7 @@ export class DecodifyHero extends Player {
     this.setFacing(kickDir);
     this.wallCoyoteUntil = 0;
     this.wallJumpLockUntil = time + 130;
-    this.setDashReady(true);
+    this.refreshDash(); // Wall-kick refunds Phase Dash
     audio.playJump(true);
     this.onJumpEffect(true);
     this.spawnDust(this.x + activeWall * 8, this.y, 5, 0x7ef2d0);

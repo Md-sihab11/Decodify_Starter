@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { generateRemixLevel } from '@/ai/levelGenerator';
+import { buildFallbackRemixLevel, generateRemixLevel } from '@/ai/levelGenerator';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
@@ -88,11 +88,16 @@ export class LevelSelectScene extends Phaser.Scene {
     });
 
     this.statusLabel = this.add
-      .text(GAME.WIDTH / 2, 486, 'Generates via OpenAI-compatible /v1 gateway with instant offline fallback', {
-        fontFamily: GAME.MONO,
-        fontSize: '11px',
-        color: '#9fb4cc',
-      })
+      .text(
+        GAME.WIDTH / 2,
+        486,
+        'Generates via OpenAI-compatible /v1 gateway with instant offline fallback',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '11px',
+          color: '#9fb4cc',
+        },
+      )
       .setOrigin(0.5);
 
     this.add
@@ -242,20 +247,43 @@ export class LevelSelectScene extends Phaser.Scene {
     if (this.generating) return;
     this.generating = true;
     audio.playUiConfirm();
-    this.statusLabel.setText('Synthesizing AI Remix Stage (auto-fallback if offline)...').setColor('#ffd166');
+    this.statusLabel
+      .setText('Synthesizing AI Remix Stage (auto-fallback if offline)...')
+      .setColor('#ffd166');
     this.remixBtn?.setAlpha(0.6);
 
     const themes: ThemeName[] = ['neon', 'aurora', 'dusk', 'cave'];
     const pick = themes[Math.floor(Math.random() * themes.length)];
-    const { level, source } = await generateRemixLevel(pick, Date.now());
+    const seed = Date.now();
 
-    if (!this.sys.isActive()) return;
-    registerLevel(level);
-    this.statusLabel
-      .setText(source === 'ai' ? 'AI Stage validated! Launching...' : 'Offline mode: launching procedural fallback stage!')
-      .setColor('#7ef2d0');
+    let level: LevelDef;
+    let source: 'ai' | 'fallback' = 'fallback';
+    try {
+      const result = await generateRemixLevel(pick, seed);
+      level = result.level;
+      source = result.source;
+    } catch {
+      // Absolute last-resort safety net; generateRemixLevel already falls back.
+      level = buildFallbackRemixLevel(pick, seed);
+      source = 'fallback';
+    }
 
-    gameState.startRun(level.id);
-    this.scene.start(SCENES.GAME, { levelId: level.id });
+    try {
+      if (!this.sys.isActive()) return;
+      registerLevel(level);
+      this.statusLabel
+        .setText(
+          source === 'ai'
+            ? 'AI Stage validated! Launching...'
+            : 'Offline mode: launching procedural fallback stage!',
+        )
+        .setColor('#7ef2d0');
+
+      gameState.startRun(level.id);
+      this.scene.start(SCENES.GAME, { levelId: level.id });
+    } finally {
+      this.generating = false;
+      if (this.sys.isActive()) this.remixBtn?.setAlpha(1);
+    }
   }
 }

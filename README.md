@@ -23,19 +23,19 @@ npm.cmd run check
 
 ## Controls
 
-| Action | Keys |
-| :--- | :--- |
-| Move | `A` / `D` or `Left` / `Right` |
-| Jump / Wall-Kick | `Space`, `W`, `Z`, or `Up` |
-| Phase Dash (new) | `Shift`, `X`, or `K` |
-| Ask AI Oracle Hint (new) | `H` |
-| Mute / Unmute Audio (new) | `M` |
-| Pause / Resume | `Esc` or `P` (`Q` in Pause menu to quit) |
-| Restart Level (clears checkpoint) | `R` |
-| Unlock All Levels (Level Select) | `U` |
-| Generate AI Remix Stage (Level Select) | `G` |
-| Live Physics Tuning Panel | `~` (backtick) |
-| Erase Saved Progress | `R` twice on Title screen |
+| Action                                 | Keys                                     |
+| :------------------------------------- | :--------------------------------------- |
+| Move                                   | `A` / `D` or `Left` / `Right`            |
+| Jump / Wall-Kick                       | `Space`, `W`, `Z`, or `Up`               |
+| Phase Dash (new)                       | `Shift`, `X`, or `K`                     |
+| Ask AI Oracle Hint (new)               | `H`                                      |
+| Mute / Unmute Audio (new)              | `M`                                      |
+| Pause / Resume                         | `Esc` or `P` (`Q` in Pause menu to quit) |
+| Restart Level (clears checkpoint)      | `R`                                      |
+| Unlock All Levels (Level Select)       | `U`                                      |
+| Generate AI Remix Stage (Level Select) | `G`                                      |
+| Live Physics Tuning Panel              | `~` (backtick)                           |
+| Erase Saved Progress                   | `R` twice on Title screen                |
 
 Touch devices automatically get on-screen Left, Right, Jump, and Dash (`⚡`) controls.
 
@@ -69,13 +69,15 @@ Touch devices automatically get on-screen Left, Right, Jump, and Dash (`⚡`) co
 
 ## Optional AI Track & Offline Fallback
 
-All AI features use `src/ai/client.ts` (`ask`, `askJson`, `askLines`) pointing to `VITE_AI_BASE_URL` (`/llm/v1` by default; configured via `.env.local`, never committed) and **never block the game loop or fail when offline**:
+All AI features use `src/ai/client.ts` (`ask`, `askJson`, `askLines`). An explicitly configured `VITE_AI_BASE_URL` / `VITE_AI_API_KEY` / `VITE_AI_MODEL` in `.env.local` (never committed; `/llm/v1` + `auto` are the FreeLLMAPI defaults; any OpenAI-compatible `/v1` gateway works) points at a model gateway. **When nothing is configured, no network request is made at all.** Every call returns `null`, errors are swallowed, requests are time-boxed (25 s), nothing ever awaits a model inside the game loop, no API keys are committed, and **nothing in the base game requires AI**: hand-authored levels, dialogue, and procedural fallbacks remain fully playable when a gateway is missing, slow, offline, disconnected, or returns invalid output.
 
 1. **Dynamic NPC Dialogue & Adaptive Oracle (`src/ai/oracle.ts`)**:
    - On level start, NPCs asynchronously request context-aware 3-line dialogue reacting to the current level and death count via `Npc.setLines()`. If offline or timed out, hand-authored level JSON lines remain intact.
    - Pressing `H` during gameplay queries the AI Oracle for a concise adaptive tip, falling back immediately to curated per-level hints when offline.
 2. **AI Remix Stage Generator (`src/ai/levelGenerator.ts`)**:
-   - Pressing `G` (or clicking **AI Remix Stage**) on Level Select asks the gateway for a `48x15` `LevelDef` JSON validated by `validateLevel()` (with 1 automatic retry). When offline or invalid, `buildFallbackRemixLevel()` deterministically builds a validated playable stage so the feature always succeeds cleanly.
+   - Pressing `G` (or clicking **AI Remix Stage**) on Level Select asks the gateway for a `48x15` `LevelDef` JSON validated by `validateLevel()` (with 1 automatic retry). When offline, unconfigured, or invalid, `buildFallbackRemixLevel()` deterministically builds a validated playable stage so the feature always succeeds cleanly.
+
+Copy `.env.example` to `.env.local` and fill in `VITE_AI_BASE_URL`, `VITE_AI_API_KEY`, `VITE_AI_MODEL`, and (for the Vite dev proxy) `FREELLMAPI_URL`. `.env.local`, `.env`, `.env.*`, and `node_modules` are git-ignored; only `.env.example` (no secrets) is committed. See `docs/AI.md`.
 
 ## Asset Credits
 
@@ -91,6 +93,18 @@ Run the full pre-submission gate:
 npm run check
 ```
 
-This verifies the `Decodify` identity across `package.json`, `index.html`, `README.md`, and `BootScene.ts`, scans `src/` for leaked secrets, validates all 6 level JSON files, typechecks (`tsc --noEmit`), runs all Vitest unit tests, and builds `dist/`.
+This verifies the `Decodify` identity across `package.json`, `index.html`, `README.md`, and `BootScene.ts`, scans `src/` for leaked secrets, validates all 6 level JSON files, typechecks (`tsc --noEmit`), runs all Vitest unit tests, and builds `dist/`. On Windows PowerShell, `npm.cmd run check`.
 
-## Shihab the leader king of the king hero of hackaton
+End-to-end browser tests (Playwright Chromium; `npx playwright install chromium` once):
+
+```bash
+npm run test:e2e
+```
+
+They cover booting, title → level select → level flow, movement + Phase Dash, `H` Oracle fallback, completion/unlock, `U` unlock-all for every registered level, rendering all six stages, `G` custom AI-remix fallback, Pulse Laser telegraph timing, checkpoint-safe restarts, and **zero console / page errors**, all **with no AI gateway configured** (proving offline resilience).
+
+Unit tests cover level validation, save persistence, `SaveManager.unlockAll`, best-score tracking, generated-level validation, deterministic `buildFallbackRemixLevel()`, offline AI `ask` / `askJson` / `askLines`, `requestAdaptiveHint`, `enhanceLevelNpcs`, `generateRemixLevel` malformed + disconnected + retry + fallback behavior.
+
+## Demo Video
+
+A tight timestamped **4-minute** recording script is in [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md): **Gameplay 0:00–1:45 · Code/Architecture 1:45–3:00 · Live AI + Disconnected Offline Fallback 3:00–3:40 · Closing Pitch 3:40–4:00**, with exact repo features, claims, and proof commands.

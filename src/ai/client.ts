@@ -51,19 +51,34 @@ export function aiConfig(): AiConfig {
 }
 
 /**
+ * True only when an AI gateway has been explicitly configured (`.env.local`
+ * or injected `VITE_AI_*` env vars). When nothing is configured we skip the
+ * network entirely: offline play must not even emit failed-request noise, and
+ * every caller has a non-AI fallback.
+ */
+export function isAiConfigured(): boolean {
+  return Boolean(env('VITE_AI_BASE_URL') || env('VITE_AI_API_KEY') || env('VITE_AI_MODEL'));
+}
+
+/**
  * Ask the gateway for plain text. Returns `null` for every failure (offline,
  * CORS, timeout, bad status, empty reply) so callers can fall back silently.
  */
 export async function ask(prompt: string, options: AskOptions = {}): Promise<string | null> {
-  const { baseUrl, apiKey, model } = aiConfig();
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  // No explicitly configured gateway => no request at all; callers fall back.
+  if (!isAiConfigured()) return null;
 
-  const messages: ChatMessage[] = [];
-  if (options.system) messages.push({ role: 'system', content: options.system });
-  messages.push({ role: 'user', content: prompt });
+  let timeout: ReturnType<typeof setTimeout> | undefined;
 
   try {
+    const { baseUrl, apiKey, model } = aiConfig();
+    const controller = new AbortController();
+    timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    const messages: ChatMessage[] = [];
+    if (options.system) messages.push({ role: 'system', content: options.system });
+    messages.push({ role: 'user', content: prompt });
+
     const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -86,7 +101,7 @@ export async function ask(prompt: string, options: AskOptions = {}): Promise<str
   } catch {
     return null;
   } finally {
-    clearTimeout(timeout);
+    if (timeout !== undefined) clearTimeout(timeout);
   }
 }
 

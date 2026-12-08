@@ -129,22 +129,32 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(
         centerX,
-        444,
-        'A/D Move   ·   SPACE Jump / Wall-Kick   ·   SHIFT/X Phase Dash   ·   H Oracle   ·   M Mute   ·   ~ Tune',
+        440,
+        [
+          'A/D Move   ·   SPACE / Z / W / UP Jump / Wall-Kick   ·   SHIFT / X / K Phase Dash   ·   H Oracle',
+          'ENTER Play   ·   ESC / P Pause   ·   R Restart   ·   M Mute   ·   ~ Tune   ·   U Unlock All (Level Select)',
+        ].join('\n'),
         {
           fontFamily: GAME.MONO,
           fontSize: '12px',
           color: '#dbe7ff',
+          align: 'center',
+          lineSpacing: 4,
         },
       )
       .setOrigin(0.5);
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, '6 Sectors · 2 Worlds · AI Remix   |   Press R twice to reset save', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#c9d6e8',
-      })
+      .text(
+        centerX,
+        GAME.HEIGHT - 28,
+        '6 Sectors · 2 Worlds · AI Remix   |   Press R twice to reset save',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          color: '#c9d6e8',
+        },
+      )
       .setOrigin(0.5);
 
     this.input.keyboard?.on('keydown-ENTER', () => this.play());

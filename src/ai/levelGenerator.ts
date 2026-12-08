@@ -44,17 +44,23 @@ export async function generateRemixLevel(
     return validateLevel(value, 'ai-remix').errors.length === 0;
   };
 
-  let aiLevel = await askJson<LevelDef>(prompt, isValid, {
-    system: AI_SYSTEM_PROMPT,
-    temperature: 0.75,
-  });
+  let aiLevel: LevelDef | null = null;
 
-  if (!aiLevel) {
-    aiLevel = await askJson<LevelDef>(
-      `${prompt}\nIMPORTANT: Every row in map must be exact same length (48 chars), 15 rows, include playerStart on '.', and exactly one "goal" object.`,
-      isValid,
-      { system: AI_SYSTEM_PROMPT, temperature: 0.5 },
-    );
+  try {
+    aiLevel = await askJson<LevelDef>(prompt, isValid, {
+      system: AI_SYSTEM_PROMPT,
+      temperature: 0.75,
+    });
+
+    if (!aiLevel) {
+      aiLevel = await askJson<LevelDef>(
+        `${prompt}\nIMPORTANT: Every row in map must be exact same length (48 chars), 15 rows, include playerStart on '.', and exactly one "goal" object.`,
+        isValid,
+        { system: AI_SYSTEM_PROMPT, temperature: 0.5 },
+      );
+    }
+  } catch {
+    aiLevel = null; // Offline / malformed / unreachable => procedural fallback.
   }
 
   if (aiLevel) {

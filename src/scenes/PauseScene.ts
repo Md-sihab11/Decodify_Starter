@@ -59,6 +59,8 @@ export class PauseScene extends Phaser.Scene {
   private resume(): void {
     this.scene.resume(SCENES.GAME);
     this.scene.stop();
+    // Defensive: never leave physics paused (e.g. paused during hitstop).
+    this.scene.get(SCENES.GAME).physics.world.resume();
   }
 
   private restart(): void {

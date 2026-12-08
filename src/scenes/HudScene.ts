@@ -139,6 +139,7 @@ export class HudScene extends Phaser.Scene {
 
     this.refreshStats();
     this.refreshMuteLabel();
+    this.setDashState(true); // Phase Dash starts charged each level
 
     this.unsubscribers.push(
       bus.on('coins:changed', () => this.refreshStats()),
@@ -182,6 +183,7 @@ export class HudScene extends Phaser.Scene {
 
   private setDashState(ready: boolean): void {
     this.dashBadge
+      .setText(ready ? 'DASH READY' : 'DASH …')
       .setBackgroundColor(ready ? '#38bdf8' : '#334155')
       .setColor(ready ? '#06131f' : '#94a3b8');
   }
@@ -195,7 +197,7 @@ export class HudScene extends Phaser.Scene {
       parts.push(`♦ ${gameState.levelFragments}/${gameState.totalLevelFragments}`);
     }
     if (gameState.requiredKeys > 0 || gameState.keys > 0) {
-      parts.push(`KEY ${gameState.keys}`);
+      parts.push(`KEY HELD ${gameState.keys}`);
     }
     this.extraText.setText(parts.join('  '));
 

@@ -2,7 +2,7 @@
 
 > **How scoring works:** The base game accounts for 100% of the core rubric (`30% Gameplay, 25% Technical, 25% Creativity, 20% Craft`). Shipping a working runtime AI feature (generated levels, NPCs, or dialogue) earns **up to +15% bonus**, provided the game still plays normally when the model is slow, wrong, or offline.
 
-This guide is optional. The base game never imports an AI module and never makes a network request. Everything below is a seam you can wire in when ready.
+This guide is optional. The base game plays fully without AI; AI calls are skipped unless a `VITE_AI_*` endpoint is explicitly configured, and every AI feature has a non-AI fallback. Decodify ships three working seams: dynamic NPC dialogue + adaptive hints (`src/ai/oracle.ts`), validated procedural Remix Stages (`src/ai/levelGenerator.ts`), and retry/fallback logic.
 
 ---
 
@@ -31,7 +31,7 @@ This guide is optional. The base game never imports an AI module and never makes
 | `src/entities/Npc.ts`        | `setLines(lines)` to replace dialogue after creation                  |
 | `src/utils/validateLevel.ts` | `validateLevel()` / `assertValidLevel()` for generated maps           |
 
-Nothing is wired in. You choose the feature.
+The concrete wired features in this repository are documented in `README.md`; the patterns below remain useful for extending them.
 
 ---
 

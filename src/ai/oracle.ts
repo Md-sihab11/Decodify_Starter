@@ -51,15 +51,28 @@ export function enhanceLevelNpcs(
     'Write exactly 3 short lines (max 11 words each). No quotes, no numbering.',
   ].join('\n');
 
-  void askLines(prompt, { temperature: 0.7 }).then((lines) => {
-    if (!target.active) return;
-    if (lines && lines.length > 0) {
-      target.setLines(lines.slice(0, 3));
-      onStatus?.('ai');
-    } else {
-      onStatus?.('offline');
+  const report = (mode: 'ai' | 'offline'): void => {
+    try {
+      onStatus?.(mode);
+    } catch {
+      // Listener errors must never surface as unhandled rejections.
     }
-  });
+  };
+
+  void askLines(prompt, { temperature: 0.7 })
+    .then((lines) => {
+      if (!target.active) return;
+      if (lines && lines.length > 0) {
+        target.setLines(lines.slice(0, 3));
+        report('ai');
+      } else {
+        report('offline');
+      }
+    })
+    .catch(() => {
+      // AI dialogue is optional; authored level JSON lines stay intact.
+      if (target.active) report('offline');
+    });
 }
 
 /**
@@ -77,7 +90,13 @@ export async function requestAdaptiveHint(
     'Mention controls if helpful (WASD/Arrows move, Space jump, Shift/X Phase Dash, wall-jump).',
   ].join(' ');
 
-  const aiTip = await ask(prompt, { temperature: 0.5 });
+  let aiTip: string | null = null;
+  try {
+    aiTip = await ask(prompt, { temperature: 0.5 });
+  } catch {
+    aiTip = null; // Never let an AI failure escape; curated tips remain.
+  }
+
   if (aiTip) {
     return { text: aiTip.replace(/^["']|["']$/g, '').slice(0, 140), source: 'ai' };
   }

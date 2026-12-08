@@ -275,11 +275,18 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async showOracleHint(): Promise<void> {
-    bus.emit('toast', { text: 'Oracle scanning sector...' });
-    const result = await requestAdaptiveHint(this.levelDef, gameState.deaths, gameState.keys);
-    if (!this.sys.isActive() || this.finished) return;
-    const prefix = result.source === 'ai' ? 'AI Oracle: ' : 'Oracle: ';
-    bus.emit('toast', { text: prefix + result.text });
+    try {
+      bus.emit('toast', { text: 'Oracle scanning sector...' });
+      const result = await requestAdaptiveHint(this.levelDef, gameState.deaths, gameState.keys);
+      if (!this.sys.isActive() || this.finished) return;
+      const prefix = result.source === 'ai' ? 'AI Oracle: ' : 'Oracle (offline): ';
+      bus.emit('toast', { text: prefix + result.text });
+    } catch {
+      // Oracle hints are optional; any failure falls back to silence + curated tips.
+      if (!this.sys.isActive() || this.finished) return;
+      const pool = [this.levelDef.hint ?? 'Use Shift or X to Phase Dash across gaps.'];
+      bus.emit('toast', { text: 'Oracle (offline): ' + pool[0] });
+    }
   }
 
   /* ------------------------------------------------------- interaction */
@@ -402,6 +409,8 @@ export class GameScene extends Phaser.Scene {
   private killPlayer(): void {
     if (this.dying || this.finished) return;
     this.dying = true;
+    this.hitstopActive = false;
+    this.physics.world.resume();
 
     this.player.kill();
     const alive = gameState.loseLife();
@@ -415,6 +424,8 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(): void {
     if (this.finished) return;
+    this.hitstopActive = false;
+    this.physics.world.resume();
     audio.playGameOver();
     this.time.delayedCall(120, () => this.finishRun('gameover'));
   }
@@ -422,6 +433,8 @@ export class GameScene extends Phaser.Scene {
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     this.finished = true;
+    this.hitstopActive = false;
+    this.physics.world.resume();
 
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
@@ -458,6 +471,8 @@ export class GameScene extends Phaser.Scene {
   private finishRun(outcome: RunResult['outcome']): void {
     if (this.finished && outcome === 'gameover') return;
     this.finished = true;
+    this.hitstopActive = false;
+    this.physics.world.resume();
 
     const result: RunResult = {
       outcome,
@@ -520,9 +535,10 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.pause();
     this.time.delayedCall(durationMs, () => {
       this.hitstopActive = false;
-      if (this.sys.isActive() && !this.finished) {
-        this.physics.world.resume();
-      }
+      // Always release physics, even if the scene was paused or shut down
+      // mid-freeze; never leave the world stuck paused. Pausing/resuming
+      // a paused scene still works because physics.world is independent.
+      this.physics.world.resume();
     });
   }
 
