@@ -9,15 +9,30 @@ import type { Theme } from '@/types';
 export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
   scene.cameras.main.setBackgroundColor(theme.sky);
 
+  // Subtle stars / ambient motes in dark themes (cave, dusk, neon, aurora)
+  const isDarkSky = (theme.sky & 0xff) < 0x80 && ((theme.sky >> 8) & 0xff) < 0x80;
+  if (isDarkSky) {
+    const stars = scene.add.graphics().setScrollFactor(0.05).setDepth(DEPTH.hills - 2);
+    stars.fillStyle(theme.accent, 0.45);
+    let s = 17;
+    for (let i = 0; i < 42; i++) {
+      s = (s * 48271) % 2147483647;
+      const sx = (s % (GAME.WIDTH + 240));
+      s = (s * 48271) % 2147483647;
+      const sy = 20 + (s % 260);
+      stars.fillCircle(sx, sy, i % 4 === 0 ? 2 : 1.2);
+    }
+  }
+
   // Sun / moon, pinned to the camera.
   const sun = scene.add
     .graphics()
     .setScrollFactor(0)
     .setDepth(DEPTH.hills - 1);
-  sun.fillStyle(0xffffff, 0.18);
-  sun.fillCircle(GAME.WIDTH - 150, 110, 80);
-  sun.fillStyle(0xffffff, 0.3);
-  sun.fillCircle(GAME.WIDTH - 150, 110, 52);
+  sun.fillStyle(theme.accent, 0.16);
+  sun.fillCircle(GAME.WIDTH - 150, 110, 84);
+  sun.fillStyle(0xffffff, 0.28);
+  sun.fillCircle(GAME.WIDTH - 150, 110, 50);
 
   const farWidth = widthPx * 0.25 + GAME.WIDTH;
   const far = scene.add.graphics().setScrollFactor(0.25).setDepth(DEPTH.hills);

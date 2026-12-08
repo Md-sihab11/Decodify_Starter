@@ -48,31 +48,45 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
+    const timeStr =
+      data.elapsedMs !== undefined ? `${(data.elapsedMs / 1000).toFixed(1)}s` : '--';
+    const fragLine =
+      data.totalFragments && data.totalFragments > 0
+        ? [`Data Fragments    ${data.fragments ?? 0} / ${data.totalFragments}`]
+        : [];
+
     const lines = complete
       ? [
           `Coins collected   ${data.coins}`,
           `Score             ${data.score}`,
+          `Clear Time        ${timeStr}`,
+          ...fragLine,
           `Lives remaining   ${data.lives}`,
         ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
+      : [
+          `Coins collected   ${data.coins}`,
+          `Score             ${data.score}`,
+          `Deaths            ${data.deaths ?? 0}`,
+        ];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 214, lines.join('\n'), {
         fontFamily: GAME.MONO,
-        fontSize: '17px',
+        fontSize: '16px',
         color: '#dbe7ff',
         align: 'center',
-        lineSpacing: 8,
+        lineSpacing: 6,
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay);
 
     if (complete && best) {
+      const bestTime = best.bestTimeMs ? `  ·  ${(best.bestTimeMs / 1000).toFixed(1)}s` : '';
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
-          `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
+          336,
+          `best on this level   ${best.coins} coins  ·  ${best.score} pts${bestTime}`,
           {
             fontFamily: GAME.MONO,
             fontSize: '13px',

@@ -1,23 +1,19 @@
 import { registerEntity } from '@/core/Registry';
+import { Checkpoint } from '@/entities/Checkpoint';
+import { CipherKey } from '@/entities/CipherKey';
 import { Coin } from '@/entities/Coin';
+import { DashOrb } from '@/entities/DashOrb';
+import { DataFragment } from '@/entities/DataFragment';
 import { Goal } from '@/entities/Goal';
+import { LockedGate } from '@/entities/LockedGate';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { PhaseBlock } from '@/entities/PhaseBlock';
+import { PulseLaser } from '@/entities/PulseLaser';
+import { SignalSwitch } from '@/entities/SignalSwitch';
+import { Charger } from '@/entities/enemies/Charger';
+import { Drone } from '@/entities/enemies/Drone';
 import { Walker } from '@/entities/enemies/Walker';
-
-/**
- * ┌──────────────────────────────────────────────────────────────────┐
- * │  YOUR GAME LIVES HERE                                            │
- * └──────────────────────────────────────────────────────────────────┘
- *
- * Every object in a level JSON is created by a factory registered below.
- * `"type": "coin"` in JSON -> the coin factory -> `new Coin(...)`.
- *
- * The built-ins are registered first. Add your own in the PARTICIPANT ZONE.
- *
- * The factory receives pixel coordinates (the level loader has already
- * converted the tile position for you).
- */
 
 /* ------------------------------------------------------------ built-ins */
 
@@ -39,47 +35,62 @@ registerEntity('npc.keeper', (scene, spec) => {
   return new Npc(scene, spec.x, spec.y, {
     name: String(spec.name ?? 'Keeper'),
     lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
-    // Optional: `"texture": "npc-smith"` in level JSON after preloading
-    // `assets/npc-smith.png`. See docs/CHARACTERS.md.
     texture: typeof spec.texture === 'string' ? spec.texture : undefined,
   });
 });
 
-/* ------------------------------------------------- PARTICIPANT ZONE ___ */
+/* ----------------------------------------------------- custom mechanics */
 
-// TODO(workshop): register your NPC here (challenge 1).
-// TODO(workshop): register your enemy here (challenge 2).
-// TODO(workshop): register your collectible here (challenge 6).
-//
-// One line each. The walkthroughs are in docs/CHALLENGES.md.
-//
-// Pattern:
-//   import { MyThing } from '@/entities/MyThing';
-//   registerEntity('my.thing', (scene, spec) => new MyThing(scene, spec.x, spec.y));
+registerEntity('pickup.fragment', (scene, spec) => new DataFragment(scene, spec.x, spec.y));
 
-/**
- * A second NPC type. Copy this pattern for your own characters.
- *
- *   import { Npc } from '@/entities/Npc';
- *
- *   registerEntity('npc.smith', (scene, spec) =>
- *     new Npc(scene, spec.x, spec.y, {
- *       name: 'Smith',
- *       lines: ['I fix things.', 'Mostly things I broke.'],
- *     }),
- *   );
- *
- * Then in any level JSON:
- *
- *   { "type": "npc.smith", "x": 12, "y": 13 }
- */
+registerEntity('shard.key', (scene, spec) => new CipherKey(scene, spec.x, spec.y));
 
-/**
- * Your first enemy. Copy `Walker` (src/entities/enemies/Walker.ts) to a new
- * file, change how it moves, then register it here.
- *
- *   import { MySlime } from '@/entities/enemies/MySlime';
- *   registerEntity('enemy.slime', (scene, spec) => new MySlime(scene, spec.x, spec.y));
- */
+registerEntity('gate.locked', (scene, spec) => new LockedGate(scene, spec.x, spec.y));
 
-// Nothing else needed: importing this file runs the registrations.
+registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
+
+registerEntity('orb.dash', (scene, spec) => new DashOrb(scene, spec.x, spec.y));
+
+registerEntity('switch.pulse', (scene, spec) => {
+  return new SignalSwitch(scene, spec.x, spec.y, {
+    channel: typeof spec.channel === 'string' ? spec.channel : 'a',
+  });
+});
+
+registerEntity('block.phase', (scene, spec) => {
+  return new PhaseBlock(scene, spec.x, spec.y, {
+    channel: typeof spec.channel === 'string' ? spec.channel : 'a',
+    solid: typeof spec.solid === 'boolean' ? spec.solid : true,
+  });
+});
+
+registerEntity('hazard.laser', (scene, spec) => {
+  const dir =
+    spec.dir === 'right' || spec.dir === 'up' || spec.dir === 'left' || spec.dir === 'down'
+      ? spec.dir
+      : 'down';
+  return new PulseLaser(scene, spec.x, spec.y, {
+    length: Number(spec.length ?? 3),
+    dir,
+    periodMs: Number(spec.periodMs ?? 2600),
+    offsetMs: Number(spec.offsetMs ?? 0),
+  });
+});
+
+registerEntity('enemy.drone', (scene, spec) => {
+  return new Drone(scene, spec.x, spec.y, {
+    dx: Number(spec.dx ?? 4),
+    dy: Number(spec.dy ?? 0),
+    speed: Number(spec.speed ?? 85),
+  });
+});
+
+registerEntity('enemy.charger', (scene, spec) => new Charger(scene, spec.x, spec.y));
+
+registerEntity('npc.decoder', (scene, spec) => {
+  return new Npc(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'Oracle'),
+    lines: Array.isArray(spec.lines) ? spec.lines.map(String) : ['Signal clear.'],
+    texture: typeof spec.texture === 'string' ? spec.texture : undefined,
+  });
+});

@@ -1,18 +1,17 @@
 import level11 from './world1/1-1.json';
 import level12 from './world1/1-2.json';
+import level13 from './world1/1-3.json';
+import level21 from './world1/2-1.json';
+import level22 from './world1/2-2.json';
+import level23 from './world1/2-3.json';
 import type { LevelDef } from '@/types';
 
 /**
  * The level list.
  *
- * To add a level:
- *   1. copy `world1/_template.json` to `world1/your-level.json`
- *   2. import it below
- *   3. add it to a world's `levels` array
- *
- * That is the whole process. Level select, progression and saving pick it up.
+ * World 1: Signal Meadow (1-1, 1-2, 1-3)
+ * World 2: Cipher Vault (2-1, 2-2, 2-3)
  */
-
 export interface World {
   id: number;
   name: string;
@@ -22,11 +21,20 @@ export interface World {
 export const WORLDS: World[] = [
   {
     id: 1,
-    name: 'Meadow World',
+    name: 'World 1 · Signal Meadow',
     levels: [
       level11 as unknown as LevelDef,
       level12 as unknown as LevelDef,
-      // TODO(workshop): add your level here (challenge 3).
+      level13 as unknown as LevelDef,
+    ],
+  },
+  {
+    id: 2,
+    name: 'World 2 · Cipher Vault',
+    levels: [
+      level21 as unknown as LevelDef,
+      level22 as unknown as LevelDef,
+      level23 as unknown as LevelDef,
     ],
   },
 ];
@@ -37,7 +45,6 @@ export const WORLDS: World[] = [
  * `scene.start('Game', { levelId })`, but they do not appear in level select
  * unless you also add them to a world above.
  */
-
 const runtimeLevels = new Map<string, LevelDef>();
 
 /** Register a level that was built at runtime. Replaces any level with the same id. */

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
+import { audio } from '@/systems/AudioManager';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
 import type { PlayerSpec } from '@/content/player';
@@ -58,6 +59,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.facing;
   }
 
+  protected setFacing(dir: number): void {
+    if (dir === 0) return;
+    this.facing = dir > 0 ? 1 : -1;
+    this.setFlipX(this.facing < 0);
+  }
+
   isInvulnerable(time: number): boolean {
     return time < this.invulnUntil;
   }
@@ -96,7 +103,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
-      } else if (this.tryAirJump()) {
+        audio.playJump(false);
+        this.onJumpEffect(false);
+      } else if (this.tryAirJump(time)) {
         this.buffer = 0;
         this.jumpCutDone = false;
       }
@@ -126,22 +135,32 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   bounce(strength = TUNING.stompBounce): void {
     this.body.setVelocityY(-strength);
     this.jumpCutDone = true;
+    this.refreshDash();
+    audio.playStomp();
+  }
+
+  /** Refill air abilities (overridden by subclasses such as DecodifyHero). */
+  refreshDash(): void {
+    // Base player has no air dash.
+  }
+
+  /** Hook for visual squash/dust on jump. */
+  protected onJumpEffect(_isWall: boolean): void {
+    // Overridden by subclasses for extra juice.
   }
 
   /**
-   * Extension hook for extra air jumps.
-   *
-   * The default does nothing. Override it in a `Player` subclass, apply your
-   * own upward velocity, and return `true` when you have handled the press.
-   * See docs/CHALLENGES.md, challenge 8.
+   * Extension hook for extra air jumps (e.g. wall jump in DecodifyHero).
    */
-  protected tryAirJump(): boolean {
+  protected tryAirJump(_time = 0): boolean {
     return false;
   }
 
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
     this.jumpCutDone = false;
+    this.refreshDash();
+    audio.playSpring();
   }
 
   /**
@@ -154,6 +173,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const away = this.x < fromX ? -1 : 1;
     this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
     this.play(PLAYER_ANIM.hurt, true);
+    audio.playHurt();
 
     this.setTint(0xff8a8a);
     this.scene.time.delayedCall(150, () => this.clearTint());
@@ -169,6 +189,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.setAllowGravity(true);
     this.play(PLAYER_ANIM.hurt, true);
     this.setTint(0xff6b6b);
+    audio.playDeath();
     this.scene.tweens.add({
       targets: this,
       alpha: 0,

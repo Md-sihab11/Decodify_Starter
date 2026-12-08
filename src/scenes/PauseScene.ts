@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { gameState } from '@/systems/GameState';
 import { Button } from '@/ui/Button';
 import { input } from '@/systems/InputManager';
 
@@ -61,6 +62,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private restart(): void {
+    gameState.clearCheckpoint();
     const manager = this.scene.manager;
     manager.stop(SCENES.PAUSE);
     manager.stop(SCENES.HUD);
